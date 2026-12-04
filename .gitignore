@@ -11,6 +11,12 @@
 */blobs/
 */transcode/
 
+# Calibre library, feeder folders, and the book sources (they hold app tokens)
+cwa/library/
+cwa/feed/
+cwa/state/
+cwa/feeder/sources.conf
+
 # WUD's database of seen tags
 wud/store/
 

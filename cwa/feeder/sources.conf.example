@@ -1,0 +1,20 @@
+# Book sources for the CWA feeder. env-setup.sh can add and remove them, or
+# edit this file by hand; the feeder rereads it on every run. It only ever
+# reads from a source.
+#
+# Each source is a [name] (a-z, 0-9 and -) followed by its settings. The
+# feeder remembers what it has imported per name, so renaming a source
+# imports everything in it again.
+#
+# A folder on this server. It must be inside CWA_LOCAL_ROOT (see .env).
+# [novels]
+# type = local
+# path = /srv/mergerfs/media/share/Books
+#
+# A folder in OpenCloud, read over WebDAV. Use a user that has only Viewer
+# access to it, and that user's app token (docs/CalibreSetupGuide.md).
+# [cloud-books]
+# type = opencloud
+# url = https://cloud.example.lan/remote.php/dav/spaces/<space-id>/Books
+# user = cwa-reader
+# token = <app token>

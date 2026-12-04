@@ -291,6 +291,7 @@ See the individual guides for
 - [Universal Media Server](UniversalMediaServerSetupGuide.md)
 - [Navidrome](NavidromeSetupGuide.md)
 - [Audiobookshelf](AudiobookshelfSetupGuide.md)
+- [Calibre-Web Automated](CalibreSetupGuide.md)
 - [Filebrowser](FilebrowserGuide.md)
 
 Note that only one option for direct display from the server is possible at a time; you can choose to use my hand-rolled TV app OR Kodi, but not both.

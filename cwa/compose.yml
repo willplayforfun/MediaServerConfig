@@ -1,0 +1,84 @@
+services:
+  # ── Calibre-Web Automated ──────────────────────────────────────────────────
+  # Imports whatever lands in ./feed/ingest and DELETES it afterwards, so the
+  # book sources reach it only through cwa-feeder. Served at /calibre by nginx.
+  cwa:
+    image: crocodilestick/calibre-web-automated:v4.0.8
+    labels:
+      wud.tag.include: '^v\d+\.\d+\.\d+$$'
+    container_name: cwa
+    profiles: ["cwa"]
+    restart: unless-stopped
+    depends_on:
+      cwa-init:
+        condition: service_completed_successfully
+    environment:
+      - PUID=${CWA_UID:-1000}
+      - PGID=${CWA_GID:-100}
+    volumes:
+      - ./config:/config
+      - ./library:/calibre-library
+      - ./feed/ingest:/cwa-book-ingest
+
+  # ── CWA feeder ─────────────────────────────────────────────────────────────
+  # Copies books that are new since its last run from each source in
+  # feeder/sources.conf into ./feed/ingest (feeder/feeder.sh).
+  cwa-feeder:
+    image: rclone/rclone:1.76.0
+    labels:
+      wud.tag.include: '^\d+\.\d+\.\d+$$'
+    container_name: cwa-feeder
+    profiles: ["cwa"]
+    restart: unless-stopped
+    depends_on:
+      cwa-init:
+        condition: service_completed_successfully
+    user: "${CWA_UID:-1000}:${CWA_GID:-100}"
+    entrypoint: ["/bin/sh", "/feeder/feeder.sh"]
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    environment:
+      - HOME=/tmp   # the image's user has no home, and rclone wants one
+      - CWA_LOCAL_ROOT=${CWA_LOCAL_ROOT:?run env-setup.sh}
+      - CWA_FEED_INTERVAL=${CWA_FEED_INTERVAL:-300}
+      - CWA_FEED_BATCH=${CWA_FEED_BATCH:-25}
+    networks:
+      - cwa-feed
+    volumes:
+      - ${CWA_LOCAL_ROOT:?run env-setup.sh}:/local:ro
+      - ./feeder:/feeder:ro
+      - ./feed:/feed
+      - ./state:/state
+
+  # ── CWA init ───────────────────────────────────────────────────────────────
+  # One-shot, on every up. Docker creates missing bind-mount folders as root,
+  # which the feeder can't write to, so create them here and hand them (and
+  # sources.conf, which env.sh creates) to CWA_UID.
+  cwa-init:
+    image: alpine:3.24.2
+    labels:
+      wud.tag.include: '^\d+\.\d+\.\d+$$'
+    profiles: ["cwa"]
+    environment:
+      - OWNER=${CWA_UID:-1000}:${CWA_GID:-100}
+    volumes:
+      - .:/cwa
+    entrypoint:
+      - /bin/sh
+      - -euc
+      - |
+        cd /cwa
+        mkdir -p library feed/ingest feed/staging state
+        chown "$$OWNER" library feed feed/ingest feed/staging feeder/sources.conf
+        chown -R "$$OWNER" state
+
+networks:
+  # The feeder only talks to the sources (OpenCloud on the LAN), never to
+  # other containers.
+  cwa-feed: {}

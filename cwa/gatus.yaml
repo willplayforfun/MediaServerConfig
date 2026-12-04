@@ -1,0 +1,6 @@
+endpoints:
+  - name: Calibre-Web Automated
+    group: Services
+    url: http://cwa:8083/login
+    conditions:
+      - "[STATUS] == 200"

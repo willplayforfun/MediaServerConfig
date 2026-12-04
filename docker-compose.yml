@@ -8,6 +8,7 @@ include:
   - universalmediaserver/compose.yml
   - navidrome/compose.yml
   - audiobookshelf/compose.yml
+  - cwa/compose.yml
   - stash/compose.yml
   - filebrowser/compose.yml
   - fileflows/compose.yml

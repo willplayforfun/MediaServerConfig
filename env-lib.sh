@@ -7,7 +7,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Optional services, in the order env-setup.sh asks about them. Each has a
 # <name>/env.sh module (see "Service modules" below).
-SERVICES=(jellyfin plex universalmediaserver navidrome audiobookshelf stash filebrowser fileflows tv kodi)
+SERVICES=(jellyfin plex universalmediaserver navidrome audiobookshelf cwa stash filebrowser fileflows tv kodi)
 
 fail() { echo "Error: $*" >&2; exit 1; }
 
