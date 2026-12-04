@@ -45,7 +45,6 @@ services:
     pids_limit: 64
     environment:
       - HOME=/tmp   # the image's user has no home, and rclone wants one
-      - CWA_LOCAL_ROOT=${CWA_LOCAL_ROOT:?run env-setup.sh}
       - CWA_FEED_INTERVAL=${CWA_FEED_INTERVAL:-300}
       - CWA_FEED_BATCH=${CWA_FEED_BATCH:-25}
     networks:

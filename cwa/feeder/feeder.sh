@@ -12,12 +12,11 @@ STAGING=/feed/staging
 # Formats CWA imports. Intentionally ignore txt and html
 EXTS='epub,kepub,mobi,azw,azw3,azw4,pdf,cbz,cbr,cb7,cbc,fb2,fbz,djvu,docx,odt,rtf,lit,lrf,pdb,prc,chm,htmlz,txtz'
 export RCLONE_CONFIG=/dev/null   # remotes come from sources.conf
-CWA_LOCAL_ROOT=${CWA_LOCAL_ROOT%/}
 
 log() { echo "$(date '+%F %T') $*"; }
 
 read_sources() {
-    awk -v root="$CWA_LOCAL_ROOT" -f /feeder/sources.awk /feeder/sources.conf > /tmp/sources
+    awk -f /feeder/sources.awk /feeder/sources.conf > /tmp/sources
 }
 
 # Args: one line of read_sources. Sets $remote, and $join to put between it
@@ -25,7 +24,7 @@ read_sources() {
 use_source() {
     case $2 in
         local)
-            remote="/local${3#"$CWA_LOCAL_ROOT"}"; join=/ ;;
+            remote="/local/$3"; join=/ ;;   # CWA_LOCAL_ROOT is mounted at /local
         opencloud)
             export RCLONE_CONFIG_SRC_TYPE=webdav RCLONE_CONFIG_SRC_URL="$3" \
                 RCLONE_CONFIG_SRC_VENDOR=infinitescale RCLONE_CONFIG_SRC_USER="$4"

@@ -18,7 +18,21 @@ cwa_init_sources() {
 
 # Prints the checked sources, one tab-separated line each (feeder/sources.awk).
 cwa_parse_sources() {
-    awk -v root="${CWA_LOCAL_ROOT}" -f "${REPO_DIR}/cwa/feeder/sources.awk" "${CWA_SOURCES}"
+    awk -f "${REPO_DIR}/cwa/feeder/sources.awk" "${CWA_SOURCES}"
+}
+
+# A local source's path on this server. Usage: cwa_local_dir PATH-INSIDE-ROOT
+cwa_local_dir() {
+    echo "${CWA_LOCAL_ROOT%/}/$1"
+}
+
+# Turns what was typed into a path inside CWA_LOCAL_ROOT; a full path to a
+# folder inside it works too.
+cwa_rel_path() {
+    local p="$1" root="${CWA_LOCAL_ROOT%/}"
+    [[ $p == "$root"/* ]] && p="${p#"$root"/}"
+    p="${p#/}"
+    echo "${p%/}"
 }
 
 # Usage: cwa_show_sources "$(cwa_parse_sources)"
@@ -29,9 +43,13 @@ cwa_show_sources() {
         return
     fi
     while IFS=$'\t' read -r name type loc _; do
-        echo "    ${name}: ${type} ${loc}"
-        if [ "$type" = local ] && [ ! -d "$loc" ]; then
-            echo "      Warning: this folder doesn't exist."
+        if [ "$type" = local ]; then
+            echo "    ${name}: local $(cwa_local_dir "$loc")"
+            if [ ! -d "$(cwa_local_dir "$loc")" ]; then
+                echo "      Warning: this folder doesn't exist."
+            fi
+        else
+            echo "    ${name}: ${type} ${loc}"
         fi
     done <<< "$1"
 }
@@ -72,9 +90,8 @@ cwa_prompt() {
     local parsed="" choice="" name="" path="" url="" user="" token=""
     cwa_init_sources
     echo
-    echo "Calibre-Web Automated is enabled. Its feeder copies new books from the"
-    echo "sources in cwa/feeder/sources.conf into CWA, and never changes a source."
-    ask_required CWA_LOCAL_ROOT "  Folder that holds every local source (mounted read-only)"
+    echo "Calibre-Web Automated is enabled. It can source books from multiple locations."
+    ask_required CWA_LOCAL_ROOT "  Folder that holds every local source"
     CWA_LOCAL_ROOT="${CWA_LOCAL_ROOT%/}"
     : "${CWA_LOCAL_ROOT:=/}"
 
@@ -94,11 +111,11 @@ cwa_prompt() {
                 ;;
             2)
                 cwa_ask_name name "$parsed"
-                read -r -p "    Folder path on this server: " path
-                path="${path%/}"
-                while [[ "${path}/" != "${CWA_LOCAL_ROOT%/}/"* ]] || [ ! -d "$path" ]; do
-                    read -r -p "    It must be an existing folder inside ${CWA_LOCAL_ROOT}. Path: " path
-                    path="${path%/}"
+                read -r -p "    Folder inside ${CWA_LOCAL_ROOT} (e.g. share/Books): " path
+                path="$(cwa_rel_path "$path")"
+                while [ -z "$path" ] || [[ "/${path}/" == */../* ]] || [ ! -d "$(cwa_local_dir "$path")" ]; do
+                    read -r -p "    That isn't a folder inside ${CWA_LOCAL_ROOT}. Path: " path
+                    path="$(cwa_rel_path "$path")"
                 done
                 cwa_add_source "$name" "type = local" "path = ${path}"
                 ;;
@@ -140,8 +157,8 @@ cwa_validate() {
         echo "Warning: ${CWA_SOURCES} has no book sources yet." >&2
     fi
     while IFS=$'\t' read -r name type loc _; do
-        if [ "$type" = local ] && [ ! -d "$loc" ]; then
-            echo "Warning: book source ${name}: ${loc} doesn't exist." >&2
+        if [ "$type" = local ] && [ ! -d "$(cwa_local_dir "$loc")" ]; then
+            echo "Warning: book source ${name}: $(cwa_local_dir "$loc") doesn't exist." >&2
         fi
     done <<< "$parsed"
 }

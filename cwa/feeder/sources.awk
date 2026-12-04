@@ -1,17 +1,19 @@
 # Checks sources.conf and prints one tab-separated line per source:
 #   name, local, path            or   name, opencloud, url, user, token
+# A local path is relative to CWA_LOCAL_ROOT ("." for the root itself).
 # Problems go to stderr, and the exit status is 1 if there were any.
-# Used by feeder.sh and cwa/env.sh. Usage: awk -v root=CWA_LOCAL_ROOT -f sources.awk sources.conf
+# Used by feeder.sh and cwa/env.sh. Usage: awk -f sources.awk sources.conf
 
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
 function err(msg) { print "sources.conf: " msg > "/dev/stderr"; bad = 1 }
 
 function flush() {
     if (name == "") return
-    if (path != "/") sub(/\/+$/, "", path)
+    sub(/\/+$/, "", path)
     if (type == "local") {
-        if (path !~ /^\//) err("[" name "] needs path = <absolute folder path>")
-        else if (index(path "/", root "/") != 1) err("[" name "] " path " is not inside " root " (CWA_LOCAL_ROOT)")
+        if (path == "") err("[" name "] needs path = <folder inside CWA_LOCAL_ROOT>")
+        else if (path ~ /^\//) err("[" name "] path is relative to CWA_LOCAL_ROOT, e.g. share/Books, not " path)
+        else if (("/" path "/") ~ /\/\.\.\//) err("[" name "] path can't use ..")
         else if (url user token != "") err("[" name "] a local source only takes path")
         else print name "\t" type "\t" path
     } else if (type == "opencloud") {
@@ -23,8 +25,6 @@ function flush() {
         err("[" name "] needs type = local or type = opencloud")
     }
 }
-
-BEGIN { sub(/\/+$/, "", root) }
 
 { line = trim($0) }
 

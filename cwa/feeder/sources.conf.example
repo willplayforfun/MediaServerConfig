@@ -6,10 +6,10 @@
 # feeder remembers what it has imported per name, so renaming a source
 # imports everything in it again.
 #
-# A folder on this server. It must be inside CWA_LOCAL_ROOT (see .env).
+# A folder on this server, as a path inside CWA_LOCAL_ROOT (see .env).
 # [novels]
 # type = local
-# path = /srv/mergerfs/media/share/Books
+# path = share/Books
 #
 # A folder in OpenCloud, read over WebDAV. Use a user that has only Viewer
 # access to it, and that user's app token (docs/CalibreSetupGuide.md).
