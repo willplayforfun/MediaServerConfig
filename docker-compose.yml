@@ -9,6 +9,7 @@ include:
   - navidrome/compose.yml
   - audiobookshelf/compose.yml
   - cwa/compose.yml
+  - cwa_readeck/compose.yml
   - stash/compose.yml
   - filebrowser/compose.yml
   - fileflows/compose.yml

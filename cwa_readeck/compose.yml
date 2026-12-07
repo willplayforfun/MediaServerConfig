@@ -1,0 +1,48 @@
+services:
+  # ── CWA Readeck PDFs ───────────────────────────────────────────────────────
+  # Downloads the PDFs bookmarked in Readeck into CWA's ingest folder
+  # (cwa_readeck/fetch.py). Needs the cwa profile, which creates that folder.
+  # Does nothing until the Readeck address, token and label are set (.env).
+  cwa_readeck:
+    build:
+      context: .
+    image: homeserver-cwa_readeck:local
+    labels:
+      wud.watch: "false"
+    pull_policy: never
+    container_name: cwa_readeck
+    profiles: ["cwa_readeck"]
+    restart: unless-stopped
+    user: "${CWA_UID:-1000}:${CWA_GID:-100}"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 1g
+    environment:
+      - READECK_URL=${CWA_READECK_URL:-}
+      - READECK_TOKEN=${CWA_READECK_TOKEN:-}
+      - READECK_LABEL=${CWA_READECK_LABEL:-}
+      - INTERVAL=${CWA_READECK_INTERVAL:-600}
+      - TZ=${TZ:-Etc/UTC}
+    networks:
+      - cwa_readeck
+    volumes:
+      - ./fetch.py:/fetch.py:ro
+      # One mount for ingest and this container's staging folder, so a file can be
+      # linked from one to the other. cwa-init creates feed/ and hands it to CWA_UID.
+      - ../cwa/feed:/feed
+    healthcheck:
+      test: ["CMD", "python3", "/fetch.py", "--check"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 10m
+
+networks:
+  # Reaches the internet and nothing else on this server.
+  cwa_readeck: {}
