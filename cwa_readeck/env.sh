@@ -4,7 +4,6 @@ register_service cwa_readeck "Readeck PDFs for Calibre-Web Automated (needs Cali
 cwa_readeck_defaults() {
     : "${CWA_READECK_URL:=}"
     : "${CWA_READECK_TOKEN:=}"
-    : "${CWA_READECK_LABEL:=koreader}"
     : "${CWA_READECK_INTERVAL:=600}"
 }
 
@@ -18,15 +17,12 @@ cwa_readeck_prompt() {
     done
     echo "  Create the API token in Readeck's profile, with read and write access to bookmarks."
     ask_required CWA_READECK_TOKEN "  Readeck API token"
-    echo "  Only bookmarks with this label are fetched. Set it as KOReader's Readeck plugin"
-    echo "  \"Tags to add to new articles\" too."
-    ask_required CWA_READECK_LABEL "  Label"
 }
 
-# Warns only: with the address, token or label missing, cwa_readeck does nothing.
+# Warns only: with the address or token missing, cwa_readeck does nothing.
 cwa_readeck_validate() {
-    if [ -z "${CWA_READECK_URL}" ] || [ -z "${CWA_READECK_TOKEN}" ] || [ -z "${CWA_READECK_LABEL}" ]; then
-        echo "Warning: cwa_readeck does nothing until CWA_READECK_URL, CWA_READECK_TOKEN and CWA_READECK_LABEL are set." >&2
+    if [ -z "${CWA_READECK_URL}" ] || [ -z "${CWA_READECK_TOKEN}" ]; then
+        echo "Warning: cwa_readeck does nothing until CWA_READECK_URL and CWA_READECK_TOKEN are set." >&2
     elif [[ $CWA_READECK_URL != https://* ]]; then
         echo "Warning: cwa_readeck does nothing unless CWA_READECK_URL starts with https://." >&2
     fi
@@ -36,19 +32,17 @@ cwa_readeck_validate() {
 cwa_readeck_env() {
     cat <<EOF
 # Readeck PDFs for Calibre-Web Automated (cwa_readeck/fetch.py). The API token
-# needs read and write access to bookmarks. Without the address, token and
-# label the service does nothing.
+# needs read and write access to bookmarks. Without the address and token the
+# service does nothing.
 CWA_READECK_URL=${CWA_READECK_URL}
 CWA_READECK_TOKEN=${CWA_READECK_TOKEN}
-# Only bookmarks with this label are fetched.
-CWA_READECK_LABEL=${CWA_READECK_LABEL}
 # Seconds between checks of Readeck (minimum 60).
 CWA_READECK_INTERVAL=${CWA_READECK_INTERVAL}
 EOF
 }
 
-# Asks Readeck what it would fetch, so a wrong address, token or label shows up
-# now instead of in the container's log.
+# Asks Readeck what it would fetch, so a wrong address or token shows up now
+# instead of in the container's log.
 cwa_readeck_post_setup() {
     local cmd="docker compose run --rm cwa_readeck python3 /fetch.py --probe"
     echo

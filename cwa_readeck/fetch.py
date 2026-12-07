@@ -26,7 +26,6 @@ from pypdf import PdfReader, PdfWriter
 
 READECK_URL = os.environ.get("READECK_URL", "").rstrip("/")
 TOKEN = os.environ.get("READECK_TOKEN", "")
-LABEL = os.environ.get("READECK_LABEL", "")
 KEYWORD = os.environ.get("KEYWORD", "pdf")
 try:
     INTERVAL = max(60, int(os.environ.get("INTERVAL", "600")))
@@ -259,17 +258,16 @@ def api(method, path, params=None, body=None):
 
 
 def candidates():
-    """Bookmarks that failed to extract, carry LABEL, and haven't been handled."""
+    """Bookmarks that failed to extract and haven't been handled."""
     found, offset = [], 0
     while True:
         page = api("GET", "/bookmarks", {"has_errors": "true", "is_archived": "false",
-                                         "labels": LABEL, "limit": PAGE, "offset": offset})
+                                         "limit": PAGE, "offset": offset})
         found += page
         if len(page) < PAGE:
             break
         offset += PAGE
-    return [b for b in found
-            if LABEL in (b.get("labels") or []) and not DONE_LABELS & set(b.get("labels") or [])]
+    return [b for b in found if not DONE_LABELS & set(b.get("labels") or [])]
 
 
 def mark(bookmark_id, label, archive=False):
@@ -333,7 +331,7 @@ def handle(bookmark, opener):
 def run_pass(probe=False):
     if probe:
         todo = candidates()
-        print(f"{len(todo)} bookmark(s) with an error, labelled '{LABEL}', not yet handled:")
+        print(f"{len(todo)} bookmark(s) with an error, not yet handled:")
         for b in todo[:20]:
             print(f"  {b.get('id')}  {urllib.parse.urlsplit(b.get('url', '')).netloc}  "
                   f"state={b.get('state')} labels={b.get('labels')}")
@@ -365,8 +363,7 @@ def ingest_writable():
 
 def config_problem(need_ingest=True):
     """Why a pass can't run yet, or None. Until it's fixed the service does nothing."""
-    missing = [n for n, v in (("READECK_URL", READECK_URL), ("READECK_TOKEN", TOKEN),
-                              ("READECK_LABEL", LABEL)) if not v]
+    missing = [n for n, v in (("READECK_URL", READECK_URL), ("READECK_TOKEN", TOKEN)) if not v]
     if missing:
         return f"{', '.join(missing)} not set"
     if not READECK_URL.startswith("https://"):
@@ -396,7 +393,7 @@ def main():
         if problem != last:
             last = problem
             log(f"Doing nothing: {problem}" if problem
-                else f"Checking {READECK_URL} for PDFs labelled '{LABEL}' every {INTERVAL}s.")
+                else f"Checking {READECK_URL} for PDFs every {INTERVAL}s.")
         if not problem:
             try:
                 run_pass()

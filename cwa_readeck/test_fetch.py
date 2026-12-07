@@ -18,7 +18,7 @@ from unittest import mock
 
 from pypdf import PdfReader, PdfWriter
 
-os.environ.update(READECK_URL="http://unset", READECK_TOKEN="tok", READECK_LABEL="koreader")
+os.environ.update(READECK_URL="http://unset", READECK_TOKEN="tok")
 import fetch  # noqa: E402
 
 
@@ -91,7 +91,7 @@ class Readeck(BaseHTTPRequestHandler):
         url = urllib.parse.urlsplit(self.path)
         q = urllib.parse.parse_qs(url.query)
         items = [b for b in Readeck.bookmarks.values()
-                 if b["has_errors"] and not b["is_archived"] and q["labels"][0] in b["labels"]]
+                 if b["has_errors"] and not b["is_archived"]]
         offset, limit = int(q["offset"][0]), int(q["limit"][0])
         body = json.dumps(items[offset:offset + limit]).encode()
         self.send_response(200)
@@ -151,7 +151,7 @@ class FetchTest(unittest.TestCase):
         Readeck.bookmarks = {}
         fetch.ATTEMPTS.clear()
 
-    def add(self, bid, path, labels=("koreader",), has_errors=True, archived=False):
+    def add(self, bid, path, labels=(), has_errors=True, archived=False):
         Readeck.bookmarks[bid] = {"id": bid, "url": self.base + path, "labels": list(labels),
                                   "has_errors": has_errors, "is_archived": archived}
 
@@ -188,11 +188,12 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(Web.seen, [])
         self.assertEqual(len(Readeck.patches), 1)
 
-    def test_leaves_unlabelled_and_working_bookmarks_alone(self):
-        self.add("c1", "/paper.pdf", labels=())
+    def test_leaves_working_archived_and_handled_bookmarks_alone(self):
         self.add("c2", "/paper.pdf", has_errors=False)
-        self.add("c3", "/paper.pdf", labels=("koreader", "pdf-sent"))
+        self.add("c3", "/paper.pdf", labels=("pdf-sent",))
         self.add("c4", "/paper.pdf", archived=True)
+        self.add("c5", "/paper.pdf", labels=("pdf-skipped",))
+        self.add("c6", "/paper.pdf", labels=("pdf-failed", "other"))
         fetch.run_pass()
         self.assertEqual(Web.seen, [])
         self.assertEqual(Readeck.patches, [])
@@ -315,9 +316,8 @@ class FetchTest(unittest.TestCase):
 
     def test_does_nothing_when_misconfigured(self):
         self.add("p1", "/octet")
-        for url, token, label in (("", "tok", "koreader"), ("https://r.test", "", "koreader"),
-                                  ("https://r.test", "tok", ""), (f"http://127.0.0.1:{self.readeck.server_port}", "tok", "koreader")):
-            with mock.patch.multiple(fetch, READECK_URL=url, TOKEN=token, LABEL=label):
+        for url, token in (("", "tok"), ("https://r.test", ""), (f"http://127.0.0.1:{self.readeck.server_port}", "tok")):
+            with mock.patch.multiple(fetch, READECK_URL=url, TOKEN=token):
                 self.assertIsNotNone(fetch.config_problem())
                 self.run_main("--once")  # returns instead of exiting or failing
                 with self.assertRaisesRegex(SystemExit, "Not configured"):

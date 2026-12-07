@@ -2,7 +2,7 @@ services:
   # ── CWA Readeck PDFs ───────────────────────────────────────────────────────
   # Downloads the PDFs bookmarked in Readeck into CWA's ingest folder
   # (cwa_readeck/fetch.py). Needs the cwa profile, which creates that folder.
-  # Does nothing until the Readeck address, token and label are set (.env).
+  # Does nothing until the Readeck address and token are set (.env).
   cwa_readeck:
     build:
       context: .
@@ -26,7 +26,6 @@ services:
     environment:
       - READECK_URL=${CWA_READECK_URL:-}
       - READECK_TOKEN=${CWA_READECK_TOKEN:-}
-      - READECK_LABEL=${CWA_READECK_LABEL:-}
       - INTERVAL=${CWA_READECK_INTERVAL:-600}
       - TZ=${TZ:-Etc/UTC}
     networks:
