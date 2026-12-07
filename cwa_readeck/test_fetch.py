@@ -235,6 +235,18 @@ class FetchTest(unittest.TestCase):
         self.assertEqual([p.name for p in fetch.INGEST_DIR.iterdir()], ["paper.pdf"])
         self.assertEqual(list(fetch.STAGING_DIR.iterdir()), [])
 
+    def test_prompts_cwa_to_notice_the_file(self):
+        # CWA's watcher only sees close_write and moved_to; a hard link raises neither,
+        # so the file is closed after being opened for writing.
+        fetch.STAGING_DIR.mkdir()
+        staged = fetch.STAGING_DIR / "q1@paper.pdf"
+        staged.write_bytes(make_pdf())
+        self.add("q1", "/paper.pdf", has_errors=False)
+        with mock.patch("builtins.open", wraps=open) as opened:
+            fetch.deliver(staged)
+        self.assertIn(mock.call(fetch.INGEST_DIR / "paper.pdf", "ab"), opened.call_args_list)
+        self.assertEqual((fetch.INGEST_DIR / "paper.pdf").read_bytes(), make_pdf())
+
     def test_delivers_a_file_whose_bookmark_was_deleted(self):
         fetch.STAGING_DIR.mkdir()
         (fetch.STAGING_DIR / "gone1@old.pdf").write_bytes(make_pdf())

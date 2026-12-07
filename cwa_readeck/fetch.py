@@ -297,6 +297,12 @@ def deliver(staged):
     except FileExistsError:
         log(f"{bookmark_id}: {name} is already waiting in ingest; trying again next pass")
         return
+    # CWA's watcher only reacts to close_write and moved_to, and a link raises neither.
+    try:
+        with open(INGEST_DIR / name, "ab"):
+            pass
+    except OSError as e:
+        log(f"{bookmark_id}: couldn't prompt CWA to import {name} ({e}); it imports it when CWA restarts")
     staged.unlink()
     log(f"{bookmark_id}: {name} handed to CWA")
 
