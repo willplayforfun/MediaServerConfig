@@ -26,6 +26,9 @@ NOIP_PASSWORD=""
 NOIP_HOSTNAMES=""
 CF_API_TOKEN=""
 LOCAL_IP=""
+TZ=""
+WUD_AUTH_ADMIN_USER="admin"
+WUD_AUTH_ADMIN_PASSWORD=""
 DNS1="1.1.1.1"
 DNS2="8.8.8.8"
 MEDIA_ROOT="/srv/mergerfs/media"
@@ -124,6 +127,16 @@ while true; do
     break
 done
 
+# --- TZ ---------------------------------------------------------------------
+# Follows the server's own timezone, unless .env already sets one.
+TZ="${TZ:-$(detect_timezone)}"
+TZ="${TZ:-Etc/UTC}"
+echo
+ask TZ "Timezone"
+while ! valid_timezone "${TZ}"; do
+    read -r -p "  '${TZ}' isn't a known timezone (e.g. America/Los_Angeles). Try again: " TZ
+done
+
 # --- Internal DNS (router host override) -------------------------------------
 echo
 echo "Local DNS: how LAN clients resolve ${DOMAIN} to ${LOCAL_IP} (see README):"
@@ -171,6 +184,16 @@ MEDIA_ROOT="${MEDIA_ROOT%/}"
 if [ ! -d "${MEDIA_ROOT}" ]; then
     echo "  Note: ${MEDIA_ROOT} doesn't exist yet - create the mergerfs pool before"
     echo "  starting the stack."
+fi
+
+# --- WUD login --------------------------------------------------------------
+echo
+ask_required WUD_AUTH_ADMIN_USER "What's Up Docker admin user"
+if [ -z "${WUD_AUTH_ADMIN_PASSWORD}" ]; then
+    read -r -p "What's Up Docker admin password (Enter to generate one): " WUD_AUTH_ADMIN_PASSWORD
+    WUD_AUTH_ADMIN_PASSWORD="${WUD_AUTH_ADMIN_PASSWORD:-$(generate_password)}"
+else
+    ask WUD_AUTH_ADMIN_PASSWORD "What's Up Docker admin password"
 fi
 
 # --- Service selection ------------------------------------------------------

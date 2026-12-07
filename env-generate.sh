@@ -9,6 +9,7 @@
 #   CERTBOT_EMAIL     email for Let's Encrypt notifications
 #   DNS_PROVIDER      DNS/DDNS provider: none | noip | cloudflare
 #   DOMAIN            full public FQDN (e.g. myserver.ddns.net, home.example.com)
+#   WUD_AUTH_ADMIN_PASSWORD  What's Up Docker admin password
 #   COMPOSE_PROFILES  comma-separated list of enabled service profiles
 #                     (empty = only infrastructure; a warning is printed)
 #                     include the DNS provider profile (noip or cloudflare) here.
@@ -21,6 +22,8 @@
 #
 # Optional vars (auto-detected or defaulted when absent/empty):
 #   LOCAL_IP                      server LAN IP; auto-detected if empty
+#   TZ                            timezone; the server's own if empty
+#   WUD_AUTH_ADMIN_USER           What's Up Docker admin user (default: admin)
 #   DNS1                          upstream DNS 1  (default: 1.1.1.1)
 #   DNS2                          upstream DNS 2  (default: 8.8.8.8)
 #   INTERNAL_DNS_ADAPTER          router host-override sync: none | opnsense
@@ -54,6 +57,10 @@ COMPOSE_PROFILES="${COMPOSE_PROFILES:-}"
 [ -n "$CERTBOT_EMAIL" ]  || fail "CERTBOT_EMAIL is required."
 [ -n "$DNS_PROVIDER" ]   || fail "DNS_PROVIDER is required (none | noip | cloudflare)."
 [ -n "$DOMAIN" ]         || fail "DOMAIN is required (e.g. myserver.ddns.net, home.example.com)."
+
+# Required rather than generated: a new one on every run wouldn't match WUD's.
+WUD_AUTH_ADMIN_PASSWORD="${WUD_AUTH_ADMIN_PASSWORD:-}"
+[ -n "$WUD_AUTH_ADMIN_PASSWORD" ] || fail "WUD_AUTH_ADMIN_PASSWORD is required."
 
 [ -n "$COMPOSE_PROFILES" ] \
     || echo "Warning: COMPOSE_PROFILES is empty; only infrastructure containers will start." >&2
@@ -123,6 +130,13 @@ fi
 # --- Optional inputs with defaults -------------------------------------------
 DNS1="${DNS1:-1.1.1.1}"
 DNS2="${DNS2:-8.8.8.8}"
+WUD_AUTH_ADMIN_USER="${WUD_AUTH_ADMIN_USER:-admin}"
+TZ="${TZ:-$(detect_timezone)}"
+if [ -z "$TZ" ]; then
+    TZ="Etc/UTC"
+    echo "Warning: could not detect the server's timezone; using Etc/UTC." >&2
+fi
+valid_timezone "$TZ" || fail "TZ '${TZ}' is not a known timezone (e.g. America/Los_Angeles)."
 MEDIA_ROOT="${MEDIA_ROOT:-/srv/mergerfs/media}"
 MEDIA_ROOT="${MEDIA_ROOT%/}"
 

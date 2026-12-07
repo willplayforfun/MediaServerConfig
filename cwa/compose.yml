@@ -15,6 +15,7 @@ services:
     environment:
       - PUID=${CWA_UID:-1000}
       - PGID=${CWA_GID:-100}
+      - TZ=${TZ:-Etc/UTC}
     volumes:
       - ./config:/config
       - ./library:/calibre-library

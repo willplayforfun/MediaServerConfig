@@ -117,7 +117,7 @@ If you are curious which ports are relevant:
 - 8090 - status dashboard showing the health of every enabled service
 
 ### What's Up Docker (WUD)
-- 3000 - lists images with a newer version available
+- 3000 - lists images with a newer version available (log in with `WUD_AUTH_ADMIN_USER` / `WUD_AUTH_ADMIN_PASSWORD` from `.env`)
 
 
 # TV Launcher App

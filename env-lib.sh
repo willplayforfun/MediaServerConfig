@@ -51,6 +51,26 @@ interface_exists() {
     [ -n "$1" ] && [ -d "/sys/class/net/$1" ]
 }
 
+# Prints the host's timezone (e.g. America/Los_Angeles), or nothing.
+detect_timezone() {
+    local tz
+    tz="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+    [ -z "$tz" ] && [ -f /etc/timezone ] && tz="$(head -n 1 /etc/timezone)"
+    [ -z "$tz" ] && tz="$(readlink -f /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p')"
+    echo "$tz"
+}
+
+# Checks that $1 is a timezone name this host knows.
+valid_timezone() {
+    [[ $1 =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] \
+        && { [ ! -d /usr/share/zoneinfo ] || [ -f "/usr/share/zoneinfo/$1" ]; }
+}
+
+# Prints a random 24-character alphanumeric password.
+generate_password() {
+    head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c 1-24
+}
+
 # Checks whether profile $1 is in COMPOSE_PROFILES.
 profile_enabled() {
     [[ ",${COMPOSE_PROFILES}," == *",$1,"* ]]
@@ -195,6 +215,13 @@ EOF
 # Server LAN IP
 LOCAL_IP=${LOCAL_IP}
 
+# Timezone for the containers that take one (from the server's own setting).
+TZ=${TZ}
+
+# What's Up Docker admin login. WUD won't start without one.
+WUD_AUTH_ADMIN_USER=${WUD_AUTH_ADMIN_USER}
+WUD_AUTH_ADMIN_PASSWORD=${WUD_AUTH_ADMIN_PASSWORD}
+
 # Upstream DNS servers
 # Safe to edit; restart the dnsmasq container after changing.
 DNS1=${DNS1}
@@ -248,7 +275,8 @@ EOF
         fi
         echo "Enabled services: ${COMPOSE_PROFILES:-<none>}"
         echo "Status (LAN):     http://${LOCAL_IP}:8090"
-        echo "Updates (LAN):    http://${LOCAL_IP}:3000"
+        echo "Updates (LAN):    http://${LOCAL_IP}:3000  (user ${WUD_AUTH_ADMIN_USER}, password in .env)"
+        echo "Timezone:         ${TZ}"
         run_hooks summary
     } >&2
 }

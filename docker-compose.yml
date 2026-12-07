@@ -136,6 +136,9 @@ services:
     environment:
       - WUD_WATCHER_LOCAL_WATCHALL=true
       - WUD_WATCHER_LOCAL_CRON=0 6 * * *
+      - WUD_AUTH_ADMIN_USER=${WUD_AUTH_ADMIN_USER:?run env-setup.sh}
+      - WUD_AUTH_ADMIN_PASSWORD=${WUD_AUTH_ADMIN_PASSWORD:?run env-setup.sh}
+      - TZ=${TZ:-Etc/UTC}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./wud/store:/store
