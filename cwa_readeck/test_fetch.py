@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 from pypdf import PdfReader, PdfWriter
+from pypdf.generic import DecodedStreamObject, NameObject
 
 os.environ.update(READECK_URL="http://unset", READECK_TOKEN="tok")
 import fetch  # noqa: E402
@@ -234,6 +235,36 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(Readeck.patches, [("h1", {"add_labels": ["pdf-sent"], "is_archived": True})])
         self.assertEqual([p.name for p in fetch.INGEST_DIR.iterdir()], ["paper.pdf"])
         self.assertEqual(list(fetch.STAGING_DIR.iterdir()), [])
+
+    def test_tags_a_pdf_that_has_xmp_metadata(self):
+        # Calibre prefers the XMP packet unless the Info ModDate is newer, so the tags,
+        # title and authors are carried over and ModDate is bumped.
+        packet = b"""<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"
+ xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
+<dc:title><rdf:Alt><rdf:li xml:lang="x-default">XMP Title</rdf:li></rdf:Alt></dc:title>
+<dc:creator><rdf:Seq><rdf:li>Ann Author</rdf:li><rdf:li>Bo Writer</rdf:li></rdf:Seq></dc:creator>
+<dc:subject><rdf:Bag><rdf:li>alpha</rdf:li></rdf:Bag></dc:subject>
+<pdf:Keywords>beta, gamma</pdf:Keywords>
+<xmp:MetadataDate>2025-12-15T04:51:51Z</xmp:MetadataDate>
+</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>"""
+        writer = PdfWriter()
+        writer.add_blank_page(100, 100)
+        stream = DecodedStreamObject()
+        stream.set_data(packet)
+        stream.update({NameObject("/Type"): NameObject("/Metadata"), NameObject("/Subtype"): NameObject("/XML")})
+        writer._root_object[NameObject("/Metadata")] = writer._add_object(stream)
+        path = Path(self.tmp.name) / "xmp.pdf"
+        with open(path, "wb") as f:
+            writer.write(f)
+        self.assertTrue(fetch.add_keyword(path))
+        reader = PdfReader(path)
+        info = reader.metadata
+        self.assertEqual(info.get("/Keywords"), "alpha, beta, gamma, pdf")
+        self.assertEqual((info.get("/Title"), info.get("/Author")), ("XMP Title", "Ann Author & Bo Writer"))
+        self.assertGreater(info.modification_date.replace(tzinfo=None),
+                           reader.xmp_metadata.xmp_metadata_date.replace(tzinfo=None))
 
     def test_prompts_cwa_to_notice_the_file(self):
         # CWA's watcher only sees close_write and moved_to; a hard link raises neither,

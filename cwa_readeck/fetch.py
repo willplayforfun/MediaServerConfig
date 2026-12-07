@@ -146,6 +146,10 @@ def filename_for(resp):
     return clean_filename(name)
 
 
+def split_keywords(text):
+    return [k.strip() for k in str(text or "").split(",") if k.strip()]
+
+
 def add_keyword(path):
     """Adds KEYWORD to the PDF's keywords. Returns False, leaving the file as it was, if it can't."""
     out = path.with_name(path.name + ".tagged")
@@ -156,10 +160,27 @@ def add_keyword(path):
         if reader.is_encrypted:
             raise ValueError("encrypted")
         writer = PdfWriter(clone_from=reader)
-        keywords = [k.strip() for k in str((reader.metadata or {}).get("/Keywords") or "").split(",") if k.strip()]
+        info = reader.metadata or {}
+        keywords = split_keywords(info.get("/Keywords"))
+        meta = {}
+        try:
+            xmp = reader.xmp_metadata
+        except Exception:
+            xmp = None
+        if xmp is not None:
+            # Calibre takes the tags, title and authors from the XMP packet, and only from
+            # the Info dict if its ModDate is newer. So copy the XMP values over, and bump it.
+            keywords += [str(k) for k in xmp.dc_subject or []] + split_keywords(xmp.pdf_keywords)
+            meta["/ModDate"] = time.strftime("D:%Y%m%d%H%M%SZ", time.gmtime())
+            if not info.get("/Title") and xmp.dc_title:
+                meta["/Title"] = xmp.dc_title.get("x-default") or next(iter(xmp.dc_title.values()))
+            if not info.get("/Author") and xmp.dc_creator:
+                meta["/Author"] = " & ".join(xmp.dc_creator)
+        keywords = list(dict.fromkeys(keywords))
         if KEYWORD.lower() not in (k.lower() for k in keywords):
             keywords.append(KEYWORD)
-        writer.add_metadata({"/Keywords": ", ".join(keywords)})
+        meta["/Keywords"] = ", ".join(keywords)
+        writer.add_metadata(meta)
         with open(out, "wb") as f:
             writer.write(f)
         os.replace(out, path)
