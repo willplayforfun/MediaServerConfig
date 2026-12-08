@@ -24,6 +24,7 @@ To take an update:
 
 The Jellyfin TV app's version is pinned separately, as `JF_VERSION` in `tv/jellyfin/Dockerfile`; check its [releases](https://github.com/jellyfin/jellyfin-desktop/releases) by hand.
 So is the Moonlight app's, as `ML_VERSION` in `tv/cast/Dockerfile` ([releases](https://github.com/moonlight-stream/moonlight-qt/releases)).
+Calibre-Web Automated is built locally, so WUD doesn't check it either. In `cwa/image/Dockerfile`, its version is the `FROM` line ([releases](https://github.com/crocodilestick/Calibre-Web-Automated/releases)) and the Calibre that converts PDFs is `CALIBRE_PDF_VERSION` ([releases](https://calibre-ebook.com/whats-new)).
 
 
 # Managing Users

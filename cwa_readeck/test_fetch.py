@@ -166,7 +166,7 @@ class FetchTest(unittest.TestCase):
         self.add("a4", "/octet")
         fetch.run_pass()  # four bookmarks over two pages
         self.assertEqual(self.keywords(fetch.INGEST_DIR / "paper.pdf"), "pdf")
-        self.assertEqual(self.keywords(fetch.INGEST_DIR / "My Report.pdf"), "x, y, pdf")
+        self.assertEqual(self.keywords(fetch.INGEST_DIR / "My Report.pdf"), "pdf, x, y")
         self.assertTrue((fetch.INGEST_DIR / "octet.pdf").exists())
         self.assertEqual(len(Readeck.patches), 4)
         for _, body in Readeck.patches:
@@ -236,6 +236,14 @@ class FetchTest(unittest.TestCase):
         self.assertEqual([p.name for p in fetch.INGEST_DIR.iterdir()], ["paper.pdf"])
         self.assertEqual(list(fetch.STAGING_DIR.iterdir()), [])
 
+    def test_keywords_are_one_line_and_start_with_the_tag(self):
+        # Calibre reads each pdfinfo line separately, so only a keyword value's first line survives.
+        path = Path(self.tmp.name) / "lines.pdf"
+        path.write_bytes(make_pdf("https://example.org/a\nVolume 1, Issue 2,\nPDF, other"))
+        self.assertTrue(fetch.add_keyword(path))
+        self.assertEqual(PdfReader(path).metadata.get("/Keywords"),
+                         "pdf, https://example.org/a Volume 1, Issue 2, other")
+
     def test_tags_a_pdf_that_has_xmp_metadata(self):
         # Calibre prefers the XMP packet unless the Info ModDate is newer, so the tags,
         # title and authors are carried over and ModDate is bumped.
@@ -261,7 +269,7 @@ class FetchTest(unittest.TestCase):
         self.assertTrue(fetch.add_keyword(path))
         reader = PdfReader(path)
         info = reader.metadata
-        self.assertEqual(info.get("/Keywords"), "alpha, beta, gamma, pdf")
+        self.assertEqual(info.get("/Keywords"), "pdf, alpha, beta, gamma")
         self.assertEqual((info.get("/Title"), info.get("/Author")), ("XMP Title", "Ann Author & Bo Writer"))
         self.assertGreater(info.modification_date.replace(tzinfo=None),
                            reader.xmp_metadata.xmp_metadata_date.replace(tzinfo=None))

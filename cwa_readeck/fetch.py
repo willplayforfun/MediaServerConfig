@@ -147,7 +147,8 @@ def filename_for(resp):
 
 
 def split_keywords(text):
-    return [k.strip() for k in str(text or "").split(",") if k.strip()]
+    # No line breaks: Calibre reads the value from pdfinfo's output line by line, so it stops at the first.
+    return [" ".join(k.split()) for k in str(text or "").split(",") if k.strip()]
 
 
 def add_keyword(path):
@@ -176,9 +177,7 @@ def add_keyword(path):
                 meta["/Title"] = xmp.dc_title.get("x-default") or next(iter(xmp.dc_title.values()))
             if not info.get("/Author") and xmp.dc_creator:
                 meta["/Author"] = " & ".join(xmp.dc_creator)
-        keywords = list(dict.fromkeys(keywords))
-        if KEYWORD.lower() not in (k.lower() for k in keywords):
-            keywords.append(KEYWORD)
+        keywords = [KEYWORD] + [k for k in dict.fromkeys(keywords) if k.lower() != KEYWORD.lower()]
         meta["/Keywords"] = ", ".join(keywords)
         writer.add_metadata(meta)
         with open(out, "wb") as f:

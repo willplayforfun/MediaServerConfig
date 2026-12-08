@@ -3,9 +3,12 @@ services:
   # Imports whatever lands in ./feed/ingest and DELETES it afterwards, so the
   # book sources reach it only through cwa-feeder. Served at /calibre by nginx.
   cwa:
-    image: crocodilestick/calibre-web-automated:v4.0.8
+    build:
+      context: ./image   # not ".", which holds the library
+    image: homeserver-cwa:local
     labels:
-      wud.tag.include: '^v\d+\.\d+\.\d+$$'
+      wud.watch: "false"
+    pull_policy: never
     container_name: cwa
     profiles: ["cwa"]
     restart: unless-stopped
